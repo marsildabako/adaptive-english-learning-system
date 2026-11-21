@@ -1,0 +1,8 @@
+fastapi>=0.110
+uvicorn>=0.29
+google-genai==1.47.0
+pydantic>=2.6
+openpyxl>=3.1      # rating workbook (generate_batch.py)
+matplotlib>=3.7    # chart in sensitivity_analysis.py
+pytest>=8.0        # automated tests
+httpx>=0.27        # needed by FastAPI's test client

@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Fill the Gap</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;600;700&family=Literata:opsz,wght@7..72,400;7..72,500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true"><span></span></span>
+      <span class="brand-name">Fill the Gap</span>
+    </div>
+    <div class="learner">
+      <span class="learner-id" title="Your anonymous learner ID">Learner <code id="session-id"></code></span>
+      <button type="button" id="new-session" class="text-button">Start as new learner</button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <section class="lesson" aria-label="Practice">
+      <form id="exercise-form" class="settings">
+        <fieldset class="setting">
+          <legend>What to practise</legend>
+          <div class="segmented" role="radiogroup">
+            <label><input type="radio" name="mode" value="adaptive" checked><span>My weakest area</span></label>
+            <label><input type="radio" name="mode" value="manual"><span>Choose a topic</span></label>
+          </div>
+        </fieldset>
+
+        <fieldset class="setting" id="topic-setting" hidden>
+          <legend>Topic</legend>
+          <div class="segmented topics" role="radiogroup">
+            <label><input type="radio" name="topic" value="verbs" checked><span>Verbs</span></label>
+            <label><input type="radio" name="topic" value="articles"><span>Articles</span></label>
+            <label><input type="radio" name="topic" value="prepositions"><span>Prepositions</span></label>
+            <label><input type="radio" name="topic" value="vocabulary"><span>Vocabulary</span></label>
+          </div>
+        </fieldset>
+
+        <div class="setting-row">
+          <fieldset class="setting">
+            <legend>Level</legend>
+            <div class="segmented" role="radiogroup">
+              <label><input type="radio" name="level" value="A1"><span>A1</span></label>
+              <label><input type="radio" name="level" value="A2"><span>A2</span></label>
+              <label><input type="radio" name="level" value="B1" checked><span>B1</span></label>
+              <label><input type="radio" name="level" value="B2"><span>B2</span></label>
+            </div>
+          </fieldset>
+
+          <fieldset class="setting">
+            <legend>Exercise</legend>
+            <div class="segmented" role="radiogroup">
+              <label><input type="radio" name="type" value="multiple_choice" checked><span>Pick the word</span></label>
+              <label><input type="radio" name="type" value="gap_fill"><span>Type the word</span></label>
+            </div>
+          </fieldset>
+        </div>
+      </form>
+
+      <article class="card" id="card" aria-live="polite">
+        <div class="start" id="start">
+          <p class="start-sentence">Every exercise has one <span class="gap gap-demo">gap</span>.</p>
+          <p class="start-text">Fill it in, and the app learns which areas need more practice.</p>
+          <button type="button" class="primary" id="start-btn">Start practising</button>
+        </div>
+      </article>
+    </section>
+
+    <aside class="progress" aria-label="Your progress">
+      <h2>Your skills</h2>
+      <p class="progress-intro" id="progress-intro">Scores show your recent accuracy in each area.</p>
+      <ul class="skills" id="skills"></ul>
+
+      <details class="how">
+        <summary>How scores work</summary>
+        <p>Every area starts at 50. After each answer:</p>
+        <p class="formula">new score = α × result + (1 − α) × old score</p>
+        <p>The result is 100 for a correct answer and 0 for a wrong one, with α = <span id="alpha">0.2</span>.
+          Recent answers count most. In “My weakest area” mode the next exercise always comes from the lowest score.</p>
+      </details>
+
+      <h3>Recent answers</h3>
+      <ol class="history" id="history"></ol>
+    </aside>
+  </main>
+
+  <script src="script.js"></script>
+</body>
+</html>
