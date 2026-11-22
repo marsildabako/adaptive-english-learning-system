@@ -13,6 +13,7 @@ The application tracks recent performance separately for **verbs, articles, prep
 - EMA-based learner model with default `alpha = 0.2`
 - Deterministic weakest-category selection and tie-breaking
 - Google Gemini structured exercise generation
+- Prompt v5 with category-specific quality constraints
 - Server-side answer checking
 - Structural validation and retry/fallback logic
 - SQLite persistence with anonymous session identifiers
@@ -62,7 +63,7 @@ A 10-run benchmark with a 5-second simulated lead time produced a 90% prefetch c
 .
 ├── backend/
 │   ├── main.py                  # FastAPI endpoints and prefetch orchestration
-│   ├── generator.py             # Gemini prompt, structured generation, fallback/retry
+│   ├── generator.py             # Gemini Prompt v5, structured generation, fallback/retry
 │   ├── validation.py            # Generated-content and learner-answer checks
 │   ├── learner_model.py         # EMA update and weakest-category selection
 │   ├── db.py                    # SQLite persistence
@@ -129,11 +130,24 @@ Without a Gemini key, or with `USE_FAKE=1`, the application runs in fake mode us
 
 Current generator defaults:
 
-- prompt version: `v2`
+- prompt version: `v5`
 - temperature: `0.3`
-- primary model: `gemini-3.5-flash-lite`
-- fallback: `gemini-3.8-flash`
-- maximum attempts per configured model: `2`
+- primary model: `gemini-3.1-flash-lite`
+- fallback: `gemini-3.6-flash`
+- maximum attempts per configured model: `3`
+- request timeout: `60 seconds`
+
+Prompt v5 was refined after earlier evaluation runs identified two main weaknesses: CEFR-level calibration and ambiguity in open gap-fill exercises.
+
+The final prompt adds:
+
+- explicit CEFR-level guidance;
+- category-specific generation rules;
+- stronger constraints for gap-fill exercises;
+- self-checking for alternative valid answers;
+- stricter multiple-choice distractor validation;
+- additional rules for vocabulary and fixed collocations;
+- checks for inaccurate explanation claims.
 
 These can be changed with environment variables where supported by the implementation.
 
@@ -148,7 +162,11 @@ Generated exercises are checked before use. The validator verifies, among other 
 - gap-fill answer is short enough for the implemented format;
 - explanation is present.
 
-Technical validation does **not** guarantee educational quality. The thesis evaluation found that all 32 exercises in the final batch passed structural validation, while **68.8%** met all manual educational acceptance criteria. The main weaknesses were CEFR calibration and ambiguity in some gap-fill items.
+Technical validation does **not** guarantee educational quality.
+
+In the final Prompt v5 batch, all **32/32 exercises were generated successfully and passed structural validation on the first attempt**, while **75.0%** met all manual educational acceptance criteria.
+
+The remaining weaknesses were mainly answer ambiguity in some gap-fill exercises and occasional linguistic inaccuracies, showing that structurally valid AI output is not automatically pedagogically valid.
 
 ## Evaluation
 
@@ -158,7 +176,7 @@ From `backend/`:
 python3 -m pytest tests
 python3 run_scenarios.py
 python3 sensitivity_analysis.py
-python3 generate_batch.py
+python3 generate_batch.py --delay 10
 python3 benchmark_prefetch.py
 ```
 
@@ -166,14 +184,18 @@ Current recorded results include:
 
 - **20/20 automated tests passed**
 - **13/13 scenario checks passed**
-- final generation batch: **32/32 exercises generated and structurally valid on first attempt**
+- final Prompt v5 generation batch: **32/32 exercises generated**
+- **32/32 structurally valid on the first attempt**
+- **0 generation failures**
 - manual exercise review:
-  - 96.9% grammatically correct
-  - 100% requested-category match
-  - 78.1% CEFR appropriate
-  - 90.6% exactly one correct answer
-  - mean explanation quality 4.63/5
-  - 68.8% met all acceptance criteria
+  - **96.9% grammatically correct**
+  - **100% requested-category match**
+  - **96.9% CEFR appropriate**
+  - **78.1% exactly one correct answer**
+  - **mean explanation quality: 4.47/5**
+  - **75.0% met all acceptance criteria**
+
+The final evaluation shows that Prompt v5 improved CEFR calibration substantially while answer uniqueness remained the most important educational-quality limitation.
 
 Raw and summary artifacts are stored under `backend/results/`.
 
@@ -181,11 +203,14 @@ Raw and summary artifacts are stored under `backend/results/`.
 
 LLM output is non-deterministic and the external provider can change model behaviour or availability. Evaluation artifacts in `backend/results/` represent the recorded thesis runs; rerunning generation may produce different exercises or latency values.
 
+The prompt was developed iteratively. Earlier prompt versions were used to identify recurring weaknesses before the final v5 configuration was evaluated. The reported final results therefore describe the recorded performance of the refined prototype configuration rather than a general guarantee of future Gemini output quality.
+
 ## Privacy and secrets
 
 - Do **not** commit a real `GEMINI_API_KEY`.
 - Local SQLite databases are excluded by `.gitignore`.
 - The prototype uses anonymous session IDs and does not require account registration.
+- Correct answers are stored and checked on the backend rather than exposed before submission.
 
 ## Thesis context
 
