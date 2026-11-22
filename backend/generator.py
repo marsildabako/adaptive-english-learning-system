@@ -9,11 +9,12 @@ from pydantic import BaseModel, ValidationError
 
 from validation import tidy, validate_exercise
 
-PROMPT_VERSION = "v2"
-MAX_TRIES = 2
+PROMPT_VERSION = "v5"
+MAX_TRIES = 3
 TRANSIENT_STATUS = {408, 429, 500, 502, 503, 504}
-DEFAULT_MODEL = "gemini-3.5-flash-lite"
-DEFAULT_FALLBACKS = ["gemini-3.8-flash"]
+
+DEFAULT_MODEL = "gemini-3.1-flash-lite"
+DEFAULT_FALLBACKS = ["gemini-3.6-flash"]
 
 
 class Exercise(BaseModel):
@@ -111,42 +112,179 @@ SYSTEM_PROMPT = (
 
 def build_prompt(level: str, category: str, exercise_type: str) -> str:
     readable_type = exercise_type.replace("_", " ")
+
     if exercise_type == "multiple_choice":
-        format_rules = (
-            "- exactly 4 different options\n"
-            "- exactly 1 correct answer, which must be one of the options word for word\n"
-            "- the 3 wrong options must be clearly wrong in this sentence\n"
-            "- the question contains exactly one gap written as ___"
-        )
+        format_rules = """
+- exactly 4 different options
+- exactly 1 option must be correct
+- the correct answer must appear word for word in the options
+- all distractors must be plausible enough to test the learner
+- no distractor may also be grammatically or semantically acceptable
+- the question must contain exactly one gap written as ___
+"""
+
     else:
-        format_rules = (
-            "- options must be an empty list []\n"
-            "- the question contains exactly one gap written as ___\n"
-            "- exactly 1 acceptable answer of one to three words, so that no other answer fits"
-        )
+        format_rules = """
+- options must be an empty list []
+- the question must contain exactly one gap written as ___
+- the correct answer must contain one to three words
+- exactly ONE natural English answer may fit the gap
+- the correct_answer must be text that can literally be inserted into the gap
+- do not use labels such as "no article", "zero article", or grammatical terminology as the answer
+"""
 
-    return f"""Generate exactly one English exercise.
+    category_rules = {
+        "verbs": """
+VERB-SPECIFIC RULES:
+- Prefer testing a grammatical verb form, tense, aspect, or a strongly fixed verb construction.
+- Do NOT create an open lexical gap where many different verbs could make sense.
+- Use explicit grammatical clues such as time expressions, sequence of events, auxiliaries, or conditionals.
+- For gap-fill exercises, avoid vague structures such as:
+  "The company decided to ___..."
+  "She wants to ___..."
+  "They tried to ___..."
+  because many verbs can fit.
+""",
 
-Level: {level}
-Category: {category}
+        "articles": """
+ARTICLE-SPECIFIC RULES:
+- The gap must specifically test a, an, the, or absence of an article.
+- The surrounding context must make definiteness or indefiniteness clear.
+- For B1 and B2, do not rely only on very basic a/an-before-vowel rules.
+- At higher levels, prefer contextual article use, reference, institutions, abstract nouns, or fixed patterns.
+""",
+
+        "prepositions": """
+PREPOSITION-SPECIFIC RULES:
+- Prefer established collocations or structures where one preposition is clearly required.
+- Avoid contexts where several prepositions could be acceptable with slightly different meanings.
+- For B1 and B2, use more advanced collocations or formal prepositional constructions.
+""",
+
+       "vocabulary": """
+VOCABULARY-SPECIFIC RULES:
+- Vocabulary gap-fill exercises must have exactly one natural answer.
+- Do NOT create an open-ended verb slot unless the answer is part of a fixed idiom or highly fixed collocation.
+- Avoid vague patterns such as:
+  "The company decided to ___ a meeting."
+  "She wants to ___ a team."
+  "They managed to ___ an increase."
+  "The company decided to ___ its strategy."
+  because several verbs can fit naturally.
+
+- Prefer one of these designs:
+  1. a fixed idiom,
+  2. a highly fixed collocation,
+  3. an embedded definition or paraphrase,
+  4. a contrast that makes only one word appropriate,
+  5. context that explicitly describes the meaning of the target word.
+
+- Before returning a vocabulary gap-fill, generate at least THREE realistic alternative answers internally.
+- Insert each alternative into the sentence.
+- If any alternative produces a natural and semantically reasonable sentence, reject the draft and create a new exercise.
+- Do not choose an answer merely because it is the most precise or most common collocation. It must be the only clearly acceptable answer.
+- For B1 and B2 vocabulary exercises, prefer meaningful lexical distinctions, idioms, or fixed collocations rather than simply making the sentence longer.
+"""
+    }
+
+    return f"""Generate exactly one English-learning exercise.
+
+Requested CEFR level: {level}
+Requested category: {category}
 Exercise type: {readable_type}
 
-Requirements:
+FORMAT REQUIREMENTS:
 {format_rules}
-- natural English
-- vocabulary and grammar suitable for {level} learners (CEFR)
-- the exercise must test {category}, not another area
-- include a short explanation (one or two sentences) of why the answer is correct
+
+{category_rules[category]}
+
+GENERAL LANGUAGE REQUIREMENTS:
+- Use natural, idiomatic, grammatically correct English.
+- The exercise must specifically test {category}.
+- The difficulty must genuinely match CEFR level {level}.
+- Do not make the exercise substantially easier than the requested level.
+- Add enough context to make the intended answer clear.
+
+CEFR GUIDANCE:
+- A1: basic everyday language and very simple structures.
+- A2: familiar situations with a broader range of basic grammar and vocabulary.
+- B1: intermediate structures, collocations, or vocabulary requiring contextual understanding.
+- B2: advanced structures, less obvious collocations, nuanced vocabulary distinctions, or more complex contextual interpretation.
+
+For B1 and B2:
+- avoid exercises that mainly test elementary A1/A2 rules;
+- do not make the sentence longer only to make it look more advanced;
+- the linguistic decision itself must be appropriate for the requested level.
+
+UNIQUE-ANSWER REQUIREMENT:
+This is extremely important.
+
+Before returning the exercise, mentally test the blank with at least THREE plausible alternative answers.
+
+Ask:
+- Could a synonym also fit?
+- Could another verb naturally fit?
+- Could another preposition work with a different but reasonable meaning?
+- Could another article be justified by the context?
+- Could another common English expression complete the sentence?
+
+If ANY alternative is grammatically and semantically natural:
+REJECT YOUR OWN DRAFT AND WRITE A NEW EXERCISE.
+
+Do not return the exercise until only one natural answer remains.
+
+For gap-fill exercises:
+- context must constrain the answer, not merely suggest it;
+- avoid open-ended semantic gaps;
+- prefer grammatical constraints, fixed collocations, or explicit contextual clues.
+
+MULTIPLE-CHOICE CHECK:
+Test each of the four options by inserting it into the sentence.
+
+For every distractor verify:
+- it is definitely wrong in this exact context;
+- it cannot be defended as an alternative correct answer;
+- the explanation does not make an incorrect linguistic claim simply to reject it.
+
+EXPLANATION REQUIREMENTS:
+- one or two concise sentences;
+- explain why the answer is correct in this exact context;
+- if useful, briefly explain why the closest alternative is wrong;
+- do not make absolute claims that are linguistically inaccurate;
+- make the explanation suitable for a {level} learner.
+
+FINAL INTERNAL QUALITY CHECK:
+Before returning the JSON, verify all of the following:
+
+1. The sentence is grammatical and natural.
+2. The exercise actually tests {category}.
+3. The linguistic difficulty matches {level}.
+4. Exactly one natural answer exists.
+5. No reasonable synonym or alternative expression also fits.
+6. Every multiple-choice distractor is genuinely incorrect.
+7. The correct answer can literally be inserted into the gap.
+8. The explanation is linguistically accurate.
+9. The explanation does not falsely claim that another valid construction is impossible.
+
+If any check fails, rewrite the exercise before returning it.
 
 Use these exact values:
-"category": "{category}", "level": "{level}", "exercise_type": "{exercise_type}"
+"category": "{category}"
+"level": "{level}"
+"exercise_type": "{exercise_type}"
 """
 
 
 def _create_client():
     from google import genai
+    from google.genai import types
 
-    return genai.Client(api_key=os.environ["GEMINI_API_KEY"])
+    return genai.Client(
+        api_key=os.environ["GEMINI_API_KEY"],
+        http_options=types.HttpOptions(
+            timeout=60000
+        ),
+    )
 
 
 def _call_model(client, model: str, prompt: str) -> Exercise:
