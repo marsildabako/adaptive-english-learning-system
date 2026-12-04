@@ -1,0 +1,33 @@
+﻿exercise_id,level,category,exercise_type,grammar,category_fit,cefr,unique,explanation,acceptable
+115,A1,verbs,multiple choice,Yes,Yes,Appropriate,Yes,5,Yes
+116,A1,verbs,gap fill,Yes,Yes,Appropriate,No,4,No
+117,A1,articles,multiple choice,Yes,Yes,Appropriate,Yes,5,Yes
+118,A1,articles,gap fill,Yes,Yes,Appropriate,Yes,5,Yes
+119,A1,prepositions,multiple choice,Yes,Yes,Appropriate,Yes,5,Yes
+120,A1,prepositions,gap fill,Yes,Yes,Appropriate,Yes,5,Yes
+121,A1,vocabulary,multiple choice,Yes,Yes,Appropriate,Yes,5,Yes
+122,A1,vocabulary,gap fill,Yes,Yes,Appropriate,No,3,No
+123,A2,verbs,multiple choice,Yes,Yes,Appropriate,Yes,5,Yes
+124,A2,verbs,gap fill,Yes,Yes,Appropriate,No,3,No
+125,A2,articles,multiple choice,Yes,Yes,Appropriate,Yes,5,Yes
+126,A2,articles,gap fill,Yes,Yes,Appropriate,Yes,5,Yes
+127,A2,prepositions,multiple choice,Yes,Yes,Appropriate,Yes,5,Yes
+128,A2,prepositions,gap fill,Yes,Yes,Appropriate,Yes,5,Yes
+129,A2,vocabulary,multiple choice,Yes,Yes,Appropriate,Yes,5,Yes
+130,A2,vocabulary,gap fill,Yes,Yes,Appropriate,Yes,5,Yes
+131,B1,verbs,multiple choice,No,Yes,Appropriate,No,2,No
+132,B1,verbs,gap fill,Yes,Yes,Appropriate,Yes,5,Yes
+133,B1,articles,multiple choice,Yes,Yes,Appropriate,Yes,5,Yes
+134,B1,articles,gap fill,Yes,Yes,Appropriate,Yes,5,Yes
+135,B1,prepositions,multiple choice,Yes,Yes,Appropriate,Yes,5,Yes
+136,B1,prepositions,gap fill,Yes,Yes,Appropriate,Yes,5,Yes
+137,B1,vocabulary,multiple choice,Yes,Yes,Appropriate,Yes,5,Yes
+138,B1,vocabulary,gap fill,Yes,Yes,Appropriate,No,3,No
+139,B2,verbs,multiple choice,Yes,Yes,Appropriate,Yes,5,Yes
+140,B2,verbs,gap fill,Yes,Yes,Appropriate,Yes,5,Yes
+141,B2,articles,multiple choice,Yes,Yes,Too easy,Yes,5,No
+142,B2,articles,gap fill,Yes,Yes,Appropriate,No,1,No
+143,B2,prepositions,multiple choice,Yes,Yes,Appropriate,Yes,5,Yes
+144,B2,prepositions,gap fill,Yes,Yes,Appropriate,Yes,5,Yes
+145,B2,vocabulary,multiple choice,Yes,Yes,Appropriate,No,2,No
+146,B2,vocabulary,gap fill,Yes,Yes,Appropriate,Yes,5,Yes
