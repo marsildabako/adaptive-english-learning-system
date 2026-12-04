@@ -1,217 +1,258 @@
 # Adaptive English Learning System
 
-Bachelor-thesis prototype for adaptive English practice using a transparent performance-based learner model and dynamically generated exercises from Google Gemini.
+A web application developed as part of a B.Sc. Computer Science bachelor thesis. It helps learners practise English by identifying their weaker language areas and generating exercises using Google Gemini.
 
-The application tracks recent performance separately for **verbs, articles, prepositions, and vocabulary**. In adaptive mode, the backend selects the current weakest category and requests a new exercise for the learner's selected CEFR level and exercise type.
+The application supports four language categories (verbs, articles, prepositions and vocabulary), CEFR levels A1–B2, and multiple-choice and gap-fill exercises. No account registration is required.
 
-## Features
+## 1. Before you start
 
-- CEFR levels **A1, A2, B1, B2**
-- Categories: **verbs, articles, prepositions, vocabulary**
-- Exercise types: **multiple choice** and **gap fill**
-- Adaptive and manual modes
-- EMA-based learner model with default `alpha = 0.2`
-- Deterministic weakest-category selection and tie-breaking
-- Google Gemini structured exercise generation
-- Prompt v5 with category-specific quality constraints
-- Server-side answer checking
-- Structural validation and retry/fallback logic
-- SQLite persistence with anonymous session identifiers
-- Predictive two-category prefetching for lower perceived latency
-- Fake generation mode for offline development/testing
-- Automated tests and evaluation scripts
+You need:
 
-## Architecture
+- [Python](https://www.python.org/downloads/) 3.9 or newer (Python 3.11 recommended).
+- [Git](https://git-scm.com/downloads/), or the downloaded repository ZIP file.
+- A web browser and a terminal (Terminal on macOS/Linux or PowerShell on Windows).
+- A Gemini API key if you want to generate new AI exercises. You can also try the application without a key using predefined exercises.
 
-![System architecture](docs/figures/system_architecture.png)
+## 2. Installation and setup
 
-The browser communicates only with the FastAPI backend. The backend owns learner-state updates, answer checking, Gemini access, validation, prefetching, and SQLite persistence. Correct answers and the Gemini API key are not exposed to the browser before submission.
+Follow the steps in order. Run each command in your terminal, not in the Python interpreter.
 
-## Learner model
+### Step 1: Download the project
 
-For the category of the completed exercise:
-
-```text
-NewScore = alpha * CurrentResult + (1 - alpha) * PreviousScore
+```bash
+git clone https://github.com/marsildabako/adaptive-english-learning-system.git
+cd adaptive-english-learning-system
 ```
 
-where `CurrentResult = 100` for a correct answer and `0` for an incorrect answer.
+Alternatively, click **Code → Download ZIP** on GitHub, extract the ZIP and open a terminal in the extracted project folder. This folder contains `requirements.txt`, `backend/` and `frontend/`.
 
-All four category scores start at `50`. In adaptive mode, the next category is selected by:
+### Step 2: Create and activate a virtual environment
 
-1. lowest score;
-2. fewer completed attempts if scores are tied;
-3. fixed category order if both are tied.
+This keeps the project's Python packages separate from other applications.
 
-![Learner model update](docs/figures/learner_model_update.png)
-
-## Adaptive flow
-
-![Adaptive learning flow](docs/figures/adaptive_learning_flow.png)
-
-## Predictive prefetching
-
-The backend uses a two-worker thread pool to prepare likely next exercises for the current weakest and second-weakest categories while the learner works on the current item. After the learner submits an answer, a matching completed prefetch can be returned immediately; otherwise the normal generation path is used.
-
-![Prefetching logic](docs/figures/prefetching_logic.png)
-
-A 10-run benchmark with a 5-second simulated lead time produced a 90% prefetch completion rate and reduced median visible waiting time from **0.93 s** to **0.00 s**. The same small benchmark also contained one large slow-response outlier, so tail latency remained dependent on the external Gemini service. See `backend/results/prefetch_benchmark_summary.md`.
-
-## Project structure
-
-```text
-.
-├── backend/
-│   ├── main.py                  # FastAPI endpoints and prefetch orchestration
-│   ├── generator.py             # Gemini Prompt v5, structured generation, fallback/retry
-│   ├── validation.py            # Generated-content and learner-answer checks
-│   ├── learner_model.py         # EMA update and weakest-category selection
-│   ├── db.py                    # SQLite persistence
-│   ├── generate_batch.py        # 32-exercise evaluation batch
-│   ├── run_scenarios.py         # Scenario-based technical evaluation
-│   ├── sensitivity_analysis.py  # Alpha/update-rule comparison
-│   ├── benchmark_prefetch.py    # Real-API latency benchmark
-│   ├── export_data.py           # CSV export helper
-│   ├── tests/                   # Pytest suite
-│   └── results/                 # Thesis evaluation artifacts
-├── frontend/
-│   ├── index.html
-│   ├── style.css
-│   └── script.js
-├── docs/figures/                # Thesis/system diagrams
-├── .env.example
-├── .gitignore
-├── requirements.txt
-└── README.md
-```
-
-## Setup
-
-Requirements: **Python 3.9+**.
+**macOS / Linux:**
 
 ```bash
 python3 -m venv venv
 source venv/bin/activate
-pip install -r requirements.txt
 ```
 
-Set the Gemini API key in the current shell:
+**Windows (PowerShell):**
+
+```powershell
+py -m venv venv
+.\venv\Scripts\Activate.ps1
+```
+
+You should see `(venv)` at the beginning of your terminal prompt.
+
+### Step 3: Install the required packages
+
+With the virtual environment active, run:
 
 ```bash
-export GEMINI_API_KEY="your-gemini-key"
+python -m pip install -r requirements.txt
 ```
 
-Then run the backend:
+Wait until the installation finishes. You do not need to install a separate database server or Node.js.
+
+### Step 4: Choose a generation mode
+
+Choose **one** of the following options.
+
+#### Option A — AI-generated exercises (Gemini)
+
+1. Visit [Google AI Studio](https://aistudio.google.com/apikey).
+2. Sign in and create a Gemini API key.
+3. Copy the key and replace `YOUR_API_KEY` in the appropriate command below.
+
+**macOS / Linux:**
+
+```bash
+export GEMINI_API_KEY="YOUR_API_KEY"
+export USE_FAKE=0
+```
+
+**Windows (PowerShell):**
+
+```powershell
+$env:GEMINI_API_KEY = "YOUR_API_KEY"
+$env:USE_FAKE = "0"
+```
+
+Keep the key private. Do not add it to the source code or commit it to GitHub. Internet access and sufficient API quota are required for live generation.
+
+#### Option B — Try the application without an API key
+
+Fake mode uses predefined exercises instead of contacting Gemini. It is useful for testing the interface and adaptation logic, but does not demonstrate live AI generation.
+
+**macOS / Linux:**
+
+```bash
+export USE_FAKE=1
+```
+
+**Windows (PowerShell):**
+
+```powershell
+$env:USE_FAKE = "1"
+```
+
+### Step 5: Start the application
+
+In the same terminal, run:
 
 ```bash
 cd backend
-uvicorn main:app --reload
+python -m uvicorn main:app --reload
 ```
 
-Open:
+Wait for the server to start. You should see a message indicating that Uvicorn is running at `http://127.0.0.1:8000`.
 
-- `http://127.0.0.1:8000/app` — application
-- `http://127.0.0.1:8000/` — health/mode information
-- `http://127.0.0.1:8000/docs` — FastAPI interactive API documentation
+Keep this terminal open while using the application.
 
-Without a Gemini key, or with `USE_FAKE=1`, the application runs in fake mode using predefined exercises.
+### Step 6: Open the application
 
-## API endpoints
+Open this address in your browser:
 
-| Method | Endpoint | Purpose |
-|---|---|---|
-| `GET` | `/` | Health check and generation mode |
-| `POST` | `/generate-exercise` | Manual mode: generate for a chosen category |
-| `POST` | `/next-exercise` | Adaptive mode: select weakest category and return next exercise |
-| `POST` | `/answer` | Check answer, store interaction, update learner model |
-| `GET` | `/learner/{session_id}` | Return scores, weakest category, and recent answers |
+**[http://127.0.0.1:8000/app](http://127.0.0.1:8000/app)**
 
-## Gemini configuration
+The English learning interface should appear. The setup is complete.
 
-Current generator defaults:
+Other useful addresses:
 
-- prompt version: `v5`
-- temperature: `0.3`
-- primary model: `gemini-3.1-flash-lite`
-- fallback: `gemini-3.6-flash`
-- maximum attempts per configured model: `3`
-- request timeout: `60 seconds`
+- [Server status and generation mode](http://127.0.0.1:8000/)
+- [Interactive API documentation](http://127.0.0.1:8000/docs)
 
-Prompt v5 was refined after earlier evaluation runs identified two main weaknesses: CEFR-level calibration and ambiguity in open gap-fill exercises.
+To stop the server, press `Ctrl+C` in the terminal.
 
-The final prompt adds:
+### Starting the application again later
 
-- explicit CEFR-level guidance;
-- category-specific generation rules;
-- stronger constraints for gap-fill exercises;
-- self-checking for alternative valid answers;
-- stricter multiple-choice distractor validation;
-- additional rules for vocabulary and fixed collocations;
-- checks for inaccurate explanation claims.
+You do not need to download the project or install its packages again. Open a terminal in the project folder, activate the virtual environment (Step 2, activation command only), configure your generation mode again (Step 4), and repeat Steps 5 and 6. Environment variables set above apply to the current terminal session.
 
-These can be changed with environment variables where supported by the implementation.
+## 3. How to use the application
 
-## Validation
+1. Select a CEFR level (A1, A2, B1 or B2).
+2. Select an exercise type: multiple choice or gap fill.
+3. Choose adaptive mode or manual mode. In manual mode, select the language category yourself.
+4. Request an exercise and submit your answer.
+5. Read the feedback and explanation, and observe the updated category scores.
+6. Continue to the next exercise. In adaptive mode, the system selects the weakest category automatically.
 
-Generated exercises are checked before use. The validator verifies, among other things:
+All four scores start at 50 for a new session. Correct answers increase the corresponding score and incorrect answers decrease it. Try answering several exercises incorrectly in one category to observe how adaptive selection responds.
 
-- requested level/category/type match;
-- exactly one `___` gap;
-- exactly four distinct options for multiple-choice items;
-- correct multiple-choice answer occurs exactly once among the options;
-- gap-fill answer is short enough for the implemented format;
-- explanation is present.
+## 4. How the system works
 
-Technical validation does **not** guarantee educational quality.
+The frontend is written in HTML, CSS and JavaScript. The Python FastAPI backend handles exercise generation, answer checking, adaptation and SQLite storage.
 
-In the final Prompt v5 batch, all **32/32 exercises were generated successfully and passed structural validation on the first attempt**, while **75.0%** met all manual educational acceptance criteria.
+![System architecture](docs/figures/system_architecture.png)
 
-The remaining weaknesses were mainly answer ambiguity in some gap-fill exercises and occasional linguistic inaccuracies, showing that structurally valid AI output is not automatically pedagogically valid.
+The learner model uses an exponential moving average (EMA):
 
-## Evaluation
+```text
+NewScore = 0.2 * CurrentResult + 0.8 * PreviousScore
+```
 
-From `backend/`:
+`CurrentResult` is 100 for a correct answer and 0 for an incorrect answer. Adaptive mode selects the lowest-scoring category. Ties are resolved by fewer completed attempts, then a fixed category order.
+
+The backend validates generated exercises and prepares likely next exercises in advance (prefetching) to reduce waiting time. Technical validation does not guarantee educational quality.
+
+## 5. Running the tests and evaluation
+
+Open a second terminal in the project folder and activate the virtual environment as described in Step 2. Change to the backend folder:
 
 ```bash
-python3 -m pytest tests
-python3 run_scenarios.py
-python3 sensitivity_analysis.py
-python3 generate_batch.py --delay 10
-python3 benchmark_prefetch.py
+cd backend
 ```
 
-Current recorded results include:
+### Automated tests and adaptation checks
 
-- **20/20 automated tests passed**
-- **13/13 scenario checks passed**
-- final Prompt v5 generation batch: **32/32 exercises generated**
-- **32/32 structurally valid on the first attempt**
-- **0 generation failures**
-- manual exercise review:
-  - **96.9% grammatically correct**
-  - **100% requested-category match**
-  - **96.9% CEFR appropriate**
-  - **78.1% exactly one correct answer**
-  - **mean explanation quality: 4.47/5**
-  - **75.0% met all acceptance criteria**
+Run each command separately:
 
-The final evaluation shows that Prompt v5 improved CEFR calibration substantially while answer uniqueness remained the most important educational-quality limitation.
+```bash
+python -m pytest tests
+python run_scenarios.py
+python sensitivity_analysis.py
+```
 
-Raw and summary artifacts are stored under `backend/results/`.
+These check the implementation, adaptive behaviour and different learner-model update parameters. The recorded thesis runs passed 20 automated tests and 13 scenario checks.
 
-## Reproducibility notes
+### Generate a new evaluation batch (requires Gemini)
 
-LLM output is non-deterministic and the external provider can change model behaviour or availability. Evaluation artifacts in `backend/results/` represent the recorded thesis runs; rerunning generation may produce different exercises or latency values.
+Configure live generation in this terminal using Step 4, Option A. Then run:
 
-The prompt was developed iteratively. Earlier prompt versions were used to identify recurring weaknesses before the final v5 configuration was evaluated. The reported final results therefore describe the recorded performance of the refined prototype configuration rather than a general guarantee of future Gemini output quality.
+```bash
+python generate_batch.py --delay 10
+```
 
-## Privacy and secrets
+The default batch covers 32 combinations of level, category and exercise type. The delay helps space out API requests. This script generates exercises and prepares evaluation data; educational quality still needs human assessment.
 
-- Do **not** commit a real `GEMINI_API_KEY`.
-- Local SQLite databases are excluded by `.gitignore`.
-- The prototype uses anonymous session IDs and does not require account registration.
-- Correct answers are stored and checked on the backend rather than exposed before submission.
+### Measure prefetch latency (requires Gemini)
 
-## Thesis context
+With live generation configured, run:
 
-This repository accompanies a B.Sc. Computer Science thesis on combining a transparent performance-based learner model with AI-generated English exercises. The research focuses on technical adaptation behaviour, comparison with more elaborate learner-modelling approaches, and the distinction between structural validity and educational quality in dynamically generated learning content.
+```bash
+python benchmark_prefetch.py
+```
+
+Both live evaluation scripts make API requests and may consume quota or incur charges. Back up existing evaluation files before rerunning scripts, as outputs may be overwritten.
+
+## 6. Recorded thesis results
+
+Evaluation files are stored in `backend/results/`. These are records of previous runs, not guarantees that a new run will produce identical results.
+
+The final Prompt v5 evaluation reported:
+
+| Measure | Result |
+|---|---:|
+| Structurally valid exercises on first attempt | 32/32 |
+| Grammatical correctness (manual review) | 96.9% |
+| Category match | 100% |
+| CEFR suitability | 96.9% |
+| Exactly one correct answer | 78.1% |
+| Mean explanation quality | 4.47/5 |
+| All manual acceptance criteria met | 75.0% |
+
+Gemini output and latency can vary between runs. The evaluation demonstrates technical feasibility and exercise quality, not measured learning gains.
+
+## 7. Project structure
+
+```text
+adaptive-english-learning-system/
+├── backend/
+│   ├── main.py                 # API and application logic
+│   ├── generator.py            # Gemini exercise generation
+│   ├── validation.py           # Exercise and answer validation
+│   ├── learner_model.py        # Performance scores and adaptation
+│   ├── db.py                   # SQLite database
+│   ├── generate_batch.py       # Exercise evaluation batch
+│   ├── run_scenarios.py        # Adaptation checks
+│   ├── sensitivity_analysis.py # Learner-model parameter analysis
+│   ├── benchmark_prefetch.py   # Latency evaluation
+│   ├── export_data.py          # CSV export helper
+│   ├── tests/                  # Automated tests
+│   └── results/                # Evaluation files
+├── frontend/                   # HTML, CSS and JavaScript
+├── docs/figures/                # System diagrams
+├── requirements.txt            # Python dependencies
+├── .env.example                # Example configuration
+└── README.md
+```
+
+## 8. Troubleshooting
+
+| Problem | What to check |
+|---|---|
+| Python command not found | Install Python and reopen your terminal. On Windows, try `py --version`. |
+| PowerShell blocks activation | Use `venv\Scripts\python.exe` directly instead of activating the environment (from the project root). After changing to `backend`, use `..\venv\Scripts\python.exe` instead of `python`. |
+| `requirements.txt` not found | Run Step 3 from the project root, not the backend folder. |
+| `No module named uvicorn` | Activate the virtual environment and repeat Step 3. |
+| `Could not import module main` | Make sure you are in the `backend` folder. |
+| Browser cannot connect | Check that the server is running and open the `/app` address. |
+| Port 8000 already in use | Stop the other server using that port and restart the application. |
+| Only predefined exercises appear | Check the API key and `USE_FAKE` setting, then restart the server from the same terminal. |
+| Gemini generation fails | Check your API key, internet connection, quota and model availability. Fake mode can be used to test the rest of the system. |
+
+## 9. Privacy and scope
+
+The prototype uses session identifiers rather than user accounts. The Gemini key and answer checking remain on the backend. Do not commit API keys or local database files. This is a research prototype for local use, not a production learning platform.
